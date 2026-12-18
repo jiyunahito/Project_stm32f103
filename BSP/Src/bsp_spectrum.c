@@ -1,6 +1,6 @@
-#include "spectrum.h"
+#include "bsp_spectrum.h"
 #include <stdint.h>
-#include <lcd.h>
+#include "bsp_lcd.h"
 
 // static const uint16_t uspectrumSin_Table[POINT_NUM] = {
 //     2047, 2097, 2147, 2197, 2247, 2297, 2347, 2397, 2447, 2497, 2546, 2595, 2644, 2692, 2740, 2788,

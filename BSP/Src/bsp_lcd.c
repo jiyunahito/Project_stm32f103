@@ -1,6 +1,11 @@
-#include "lcd.h"
+#include "bsp_lcd.h"
 
-tlcdLCD_Info tlcdLCDInfo;
+#define LCD_WIDTH 240
+#define LCD_HEIGHT 320
+
+static uint8_t LCD_buf[LCD_WIDTH * 20 *2];
+
+LCD_Info_t LCD_Info;
 
 static void vlcdAbstract_Absolute(int16_t a, int16_t b, int16_t *value){ // 兩數相減取絕對值
     int16_t mask = (a - b) >> 15;
@@ -9,15 +14,15 @@ static void vlcdAbstract_Absolute(int16_t a, int16_t b, int16_t *value){ // 兩�
 
 void vlcdLCD_Init(void){
     vlcdLCD_Write_Reg(0xD3);
-    tlcdLCDInfo.id = ulcdLCD_Read_Data();
-    tlcdLCDInfo.id = ulcdLCD_Read_Data();
-    tlcdLCDInfo.id = ulcdLCD_Read_Data();
-    tlcdLCDInfo.id = (tlcdLCDInfo.id << 8) | ulcdLCD_Read_Data();
+    LCD_Info.id = ulcdLCD_Read_Data();
+    LCD_Info.id = ulcdLCD_Read_Data();
+    LCD_Info.id = ulcdLCD_Read_Data();
+    LCD_Info.id = (LCD_Info.id << 8) | ulcdLCD_Read_Data();
 
-    if(tlcdLCDInfo.id == 0x9341){
+    if(LCD_Info.id == 0x9341){
         return;
-        // tlcdLCDInfo.width = 240;
-        // tlcdLCDInfo.height = 320;
+        // LCD_Info.width = 240;
+        // LCD_Info.height = 320;
 
         // vlcdLCD_Write_Reg(0xCF);
         // vlcdLCD_Write_Data(0x00); vlcdLCD_Write_Data(0xC1); vlcdLCD_Write_Data(0x30);
@@ -35,11 +40,11 @@ void vlcdLCD_Init(void){
     vlcdLCD_Write_Reg(0x04);
     (void)ulcdLCD_Read_Data();
     (void)ulcdLCD_Read_Data();
-    tlcdLCDInfo.id = ulcdLCD_Read_Data();
-    tlcdLCDInfo.id = (tlcdLCDInfo.id << 8) | ulcdLCD_Read_Data();
-    if(tlcdLCDInfo.id == 0x8552){ // 顯示器控制晶片型號為ILI9341
-        tlcdLCDInfo.height = 320;
-        tlcdLCDInfo.width = 240;
+    LCD_Info.id = ulcdLCD_Read_Data();
+    LCD_Info.id = (LCD_Info.id << 8) | ulcdLCD_Read_Data();
+    if(LCD_Info.id == 0x8552){ // 顯示器控制晶片型號為ILI9341
+        LCD_Info.height = 320;
+        LCD_Info.width = 240;
         /* 背光開啟 */
         LCD_BL_ON();
         LL_mDelay(50);
@@ -110,8 +115,8 @@ void vlcdLCD_Init(void){
     }
 
     vlcdLCD_Write_Reg(0x00);
-    tlcdLCDInfo.id = ulcdLCD_Read_Data();
-    if(tlcdLCDInfo.id == 0x9325){
+    LCD_Info.id = ulcdLCD_Read_Data();
+    if(LCD_Info.id == 0x9325){
         return;
     }
 }
@@ -133,7 +138,7 @@ inline void vlcdLCD_Write(uint16_t lcd_reg, uint16_t value){
     LCD->lcd_ram = value;
 }
 
-void vlcdLCD_Set_Cursor(uint16_t x_start, uint16_t x_end, uint16_t y_start, uint16_t y_end){
+void LCD_Set_Window(uint16_t x_start, uint16_t x_end, uint16_t y_start, uint16_t y_end){
     vlcdLCD_Write_Reg(0x2A);
     vlcdLCD_Write_Data(x_start >> 8); vlcdLCD_Write_Data(x_start & 0xFF);
     vlcdLCD_Write_Data(x_end >> 8); vlcdLCD_Write_Data(x_end & 0xFF);
@@ -145,9 +150,9 @@ void vlcdLCD_Set_Cursor(uint16_t x_start, uint16_t x_end, uint16_t y_start, uint
 
 void vlcdLCD_Clear(uint16_t color){
     uint32_t index = 0;
-    uint32_t total_point = tlcdLCDInfo.height * tlcdLCDInfo.width;
+    uint32_t total_point = LCD_Info.height * LCD_Info.width;
 
-    vlcdLCD_Set_Cursor(0, tlcdLCDInfo.width - 1, 0, tlcdLCDInfo.height - 1);
+    LCD_Set_Window(0, LCD_Info.width - 1, 0, LCD_Info.height - 1);
     for(index = 0; index < total_point; index++){
         vlcdLCD_Write_Data(color);
     }
@@ -196,7 +201,8 @@ void vlcdLCD_Draw_Rectangle(uint16_t x_start, uint16_t x_end, uint16_t y_start, 
     }
 }
 
-void vlcdLCD_Draw_Point(uint16_t x, uint16_t y, uint16_t color){
+void LCD_Draw_Point(uint16_t x, uint16_t y, uint16_t color)
+{
     vlcdLCD_Write_Reg(0x2A);
     vlcdLCD_Write_Data(x >> 8); vlcdLCD_Write_Data(x & 0xFF);
     vlcdLCD_Write_Data(x >> 8); vlcdLCD_Write_Data(x & 0xFF);
@@ -208,7 +214,8 @@ void vlcdLCD_Draw_Point(uint16_t x, uint16_t y, uint16_t color){
     vlcdLCD_Write_Data(color);
 }
 
-void vlcdLCD_Draw_Line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t color){
+void vlcdLCD_Draw_Line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t color)
+{    
     if(x0 == x1){ // 垂直線
         uint16_t start = (y0 > y1) ? y1 : y0;
         uint16_t end = (y0 > y1) ? y0 : y1;
@@ -247,7 +254,7 @@ void vlcdLCD_Draw_Line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint1
         int16_t err = dx - dy;
         int16_t e2;
         while(1){
-            vlcdLCD_Draw_Point(x0, y0, color);
+            LCD_Draw_Point(x0, y0, color);
             
             if(x0 == x1 && y0 == y1){
                 break;
@@ -263,4 +270,27 @@ void vlcdLCD_Draw_Line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint1
             }           
         }
     }
+}
+
+static void Display_Flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
+{
+    uint32_t count = (area->x2 - area->x1 + 1) * (area->y2 - area->y1 + 1);
+    uint16_t *p = (uint16_t *)px_map;
+
+    LCD_Set_Window(area->x1, area->x2, area->y1, area->y2);
+    while (count--){
+        // vlcdLCD_Write_Data(*p++);
+        LCD->lcd_ram = *p++;
+    }
+    lv_display_flush_ready(disp);
+}
+
+void lvgl_Port_Init(void)
+{
+    lv_init();
+    lv_tick_set_cb(u32GetTick);
+
+    lv_display_t *disp = lv_display_create(LCD_WIDTH, LCD_HEIGHT);
+    lv_display_set_flush_cb(disp, Display_Flush);
+    lv_display_set_buffers(disp, LCD_buf, NULL, sizeof(LCD_buf), LV_DISPLAY_RENDER_MODE_PARTIAL);
 }

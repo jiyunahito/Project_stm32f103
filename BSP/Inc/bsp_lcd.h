@@ -1,7 +1,8 @@
-#ifndef LCD_H
-#define LCD_H
+#ifndef BSP_LCD_H
+#define BSP_LCD_H
 
 #include "main.h"
+#include "lvgl.h"
 /*************************************************/
 /* FSMC架構...                                   */
 /*************************************************/
@@ -26,6 +27,8 @@
 #define X_AXIS 0
 #define Y_AXIS 1
 
+#define TEST_LVGL
+
 /* FSMC 位址映射 (Bank1 NE4 & A10)*/
 /* 16bit下 A10對應 HADDR[11], 因此RS = 1時 偏移量要為 0x0000_0800*/
 #define LCD_BASE ((uint32_t)(0x6C000000 | 0x000007FE))
@@ -43,9 +46,9 @@ typedef struct
     uint16_t height;
     uint16_t id;
     uint8_t dir;
-} tlcdLCD_Info;
+} LCD_Info_t;
 
-extern tlcdLCD_Info tlcdLCDInfo;
+extern LCD_Info_t LCD_Info;
 
 void vlcdLCD_Init(void);
 void vlcdLCD_Write_Reg(uint16_t regval);
@@ -58,5 +61,6 @@ void vlcdLCD_Clear(uint16_t color);
 void vlcdLCD_Draw_Rectangle(uint16_t x_start, uint16_t x_end, uint16_t y_start, uint16_t y_end, uint16_t color);
 void vlcdLCD_Draw_Point(uint16_t x, uint16_t y, uint16_t color);
 void vlcdLCD_Draw_Line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t color);
+void lvgl_Port_Init(void);
 
 #endif

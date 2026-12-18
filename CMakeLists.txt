@@ -33,12 +33,7 @@ enable_language(C ASM)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
-    Core/Inc/led.h
-    Core/Inc/key.h
-    Core/Inc/usart.h
-    Core/Inc/adc.h
-    Core/Inc/lcd.h
-    Core/Inc/spectrum.h
+    
 )
 
 # Add STM32CubeMX generated sources
@@ -52,23 +47,29 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
-    Core/Src/led.c
-    Core/Src/key.c
-    Core/Src/usart.c
-    Core/Src/adc.c
-    Core/Src/lcd.c
-    Core/Src/spectrum.c    
+    BSP/Src/bsp_led.c
+    BSP/Src/bsp_key.c
+    BSP/Src/bsp_usart.c
+    BSP/Src/bsp_adc.c
+    BSP/Src/bsp_lcd.c
+    BSP/Src/bsp_spectrum.c    
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths    
+    # Add user defined include paths
+    Core/Inc
+    App/Inc
+    BSP/Inc
     Drivers/CMSIS/DSP/Include
+    Third
+    Third/lvgl
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+    ARM_MATH_CM3
 )
 
 target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
@@ -87,4 +88,16 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
     # Add user defined libraries
 )
-add_link_options(-fno-lto -fno-use-linker-plugin)
+
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE
+    -Wl,--print-memory-usage
+)
+
+add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
+)
+
+# LVGL
+set(LV_CONF_PATH ${CMAKE_SOURCE_DIR}/Third/lv_conf.h CACHE STRING "" FORCE)
+add_subdirectory(Third/lvgl)
+target_link_libraries(${CMAKE_PROJECT_NAME} lvgl)

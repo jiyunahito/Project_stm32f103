@@ -1,5 +1,5 @@
-#ifndef SPECTRUM_H
-#define SPECTRUM_H
+#ifndef BSP_SPECTRUM_H
+#define BSP_SPECTRUM_H
 
 #include "main.h"
 

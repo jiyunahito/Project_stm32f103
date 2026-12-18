@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "STM32F103 Debug",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "openocd",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/Debug/${workspaceFolderBasename}.elf",
+      "device": "STM32F103ZE",
+      "configFiles": [
+        "interface/cmsis-dap.cfg",
+        "target/stm32f1x.cfg"
+      ],
+      // "svdFile": "${workspaceFolder}/STM32F103.svd",   // 需要看暫存器時再開
+      "preLaunchTask": "CMake: Build",
+      "runToEntryPoint": "main"
+    }
+  ]
+}

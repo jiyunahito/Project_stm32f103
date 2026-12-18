@@ -1,53 +1,104 @@
+/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    adc.c
+  * @brief   This file provides code for the configuration
+  *          of the ADC instances.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Includes ------------------------------------------------------------------*/
 #include "adc.h"
 
-volatile uint16_t uadcADC1_Value = 0; // 儲存轉換後的digital value
-volatile uint8_t uadcADC1_CanGetFlag = 0; // 轉換完成 中斷產生後立起此flag 標記有新的值可以拿
-// float fadcvoltage = 0.0f;
-static uint16_t uadcVoltage_mV = 0; // 將digital value轉換成實際電壓
-// uint16_t uadcADC_DMA_Buffer[512] = {0};
+/* USER CODE BEGIN 0 */
 
-void vadcADC1_Init(void){
-    /* 使用手冊提到(如下)
-    Before starting a calibration, the ADC must have been in power-on state (ADON bit = ‘1’) for
-    at least two ADC clock cycles */
-    LL_ADC_Enable(ADC1);
-    LL_mDelay(1);    
-    LL_ADC_StartCalibration(ADC1);
-    while(LL_ADC_IsCalibrationOnGoing(ADC1));
-    /* 因此有了以上操作 */
-    LL_ADC_EnableIT_EOS(ADC1); // 開啟轉換完成產生中斷(regular group)
+/* USER CODE END 0 */
+
+/* ADC1 init function */
+void MX_ADC1_Init(void)
+{
+
+  /* USER CODE BEGIN ADC1_Init 0 */
+
+  /* USER CODE END ADC1_Init 0 */
+
+  LL_ADC_InitTypeDef ADC_InitStruct = {0};
+  LL_ADC_CommonInitTypeDef ADC_CommonInitStruct = {0};
+  LL_ADC_REG_InitTypeDef ADC_REG_InitStruct = {0};
+
+  LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+  /* Peripheral clock enable */
+  LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_ADC1);
+
+  LL_APB2_GRP1_EnableClock(LL_APB2_GRP1_PERIPH_GPIOA);
+  /**ADC1 GPIO Configuration
+  PA1   ------> ADC1_IN1
+  */
+  GPIO_InitStruct.Pin = LL_GPIO_PIN_1;
+  GPIO_InitStruct.Mode = LL_GPIO_MODE_ANALOG;
+  LL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /* ADC1 DMA Init */
+
+  /* ADC1 Init */
+  LL_DMA_SetDataTransferDirection(DMA1, LL_DMA_CHANNEL_1, LL_DMA_DIRECTION_PERIPH_TO_MEMORY);
+
+  LL_DMA_SetChannelPriorityLevel(DMA1, LL_DMA_CHANNEL_1, LL_DMA_PRIORITY_LOW);
+
+  LL_DMA_SetMode(DMA1, LL_DMA_CHANNEL_1, LL_DMA_MODE_CIRCULAR);
+
+  LL_DMA_SetPeriphIncMode(DMA1, LL_DMA_CHANNEL_1, LL_DMA_PERIPH_NOINCREMENT);
+
+  LL_DMA_SetMemoryIncMode(DMA1, LL_DMA_CHANNEL_1, LL_DMA_MEMORY_INCREMENT);
+
+  LL_DMA_SetPeriphSize(DMA1, LL_DMA_CHANNEL_1, LL_DMA_PDATAALIGN_HALFWORD);
+
+  LL_DMA_SetMemorySize(DMA1, LL_DMA_CHANNEL_1, LL_DMA_MDATAALIGN_HALFWORD);
+
+  /* ADC1 interrupt Init */
+  NVIC_SetPriority(ADC1_2_IRQn, NVIC_EncodePriority(NVIC_GetPriorityGrouping(),0, 0));
+  NVIC_EnableIRQ(ADC1_2_IRQn);
+
+  /* USER CODE BEGIN ADC1_Init 1 */
+
+  /* USER CODE END ADC1_Init 1 */
+
+  /** Common config
+  */
+  ADC_InitStruct.DataAlignment = LL_ADC_DATA_ALIGN_RIGHT;
+  ADC_InitStruct.SequencersScanMode = LL_ADC_SEQ_SCAN_DISABLE;
+  LL_ADC_Init(ADC1, &ADC_InitStruct);
+  ADC_CommonInitStruct.Multimode = LL_ADC_MULTI_INDEPENDENT;
+  LL_ADC_CommonInit(__LL_ADC_COMMON_INSTANCE(ADC1), &ADC_CommonInitStruct);
+  ADC_REG_InitStruct.TriggerSource = LL_ADC_REG_TRIG_SOFTWARE;
+  ADC_REG_InitStruct.SequencerLength = LL_ADC_REG_SEQ_SCAN_DISABLE;
+  ADC_REG_InitStruct.SequencerDiscont = LL_ADC_REG_SEQ_DISCONT_DISABLE;
+  ADC_REG_InitStruct.ContinuousMode = LL_ADC_REG_CONV_SINGLE;
+  ADC_REG_InitStruct.DMATransfer = LL_ADC_REG_DMA_TRANSFER_UNLIMITED;
+  LL_ADC_REG_Init(ADC1, &ADC_REG_InitStruct);
+
+  /** Configure Regular Channel
+  */
+  LL_ADC_REG_SetSequencerRanks(ADC1, LL_ADC_REG_RANK_1, LL_ADC_CHANNEL_1);
+  LL_ADC_SetChannelSamplingTime(ADC1, LL_ADC_CHANNEL_1, LL_ADC_SAMPLINGTIME_239CYCLES_5);
+  /* USER CODE BEGIN ADC1_Init 2 */
+
+  /* USER CODE END ADC1_Init 2 */
+
 }
 
-void vadcADC1_Read(void){
-    LL_ADC_REG_StartConversionSWStart(ADC1); // 軟體觸發conversion
-}
+/* USER CODE BEGIN 1 */
 
-uint16_t uadcADC1_GetVoltage(void){
-    if(uadcADC1_CanGetFlag){
-        //fadcvoltage = ((float)uadcADC1_Value / 4095.0f) * 3.3f; // 將ADC轉換為實際電壓(以下是效能優化版本)
-        /**
-         * 先放大65536(3.3/4095*65536 約等於52.812) 避免小數再放大1000倍(所以單位從V變為mV)
-         * 再將ADC * 52812U 後 右移16 即得實際電壓值(mV)
-         */        
-        uadcVoltage_mV = (uint16_t)((uadcADC1_Value * 52812U) >> 16);
-        // uadcVoltage_mV = (uint16_t)(((uadcADC1_Value * 52812U) + 32768U) >> 16); // 避免向下取整 可加上位移量的一半達到四捨五入
-        uadcADC1_CanGetFlag = 0; // 執行完事件後 要把事件清除
-    }
-    // return uadcVoltage_mV;
-    return uadcADC1_Value;
-}
+/* USER CODE END 1 */
 
-void vadcADC_DMA_Init(void){ // 暫停...
-    LL_ADC_Disable(ADC1);    
-
-    LL_ADC_REG_SetDMATransfer(ADC1, LL_ADC_REG_DMA_TRANSFER_UNLIMITED);
-
-    LL_DMA_DisableChannel(DMA1, LL_DMA_CHANNEL_1);
-    // LL_DMA_ConfigAddresses(DMA1, LL_DMA_CHANNEL_1, 
-    //                         LL_ADC_DMA_GetRegAddr(ADC1, LL_ADC_DMA_REG_REGULAR_DATA), uadcADC_DMA_Buffer, 
-    //                         LL_DMA_DIRECTION_PERIPH_TO_MEMORY);    
-    LL_DMA_SetDataLength(DMA2, LL_DMA_CHANNEL_3, 3);
-    LL_DMA_EnableChannel(DMA2, LL_DMA_CHANNEL_3);
-
-    LL_DAC_Enable(DAC, LL_DAC_CHANNEL_1);
-}

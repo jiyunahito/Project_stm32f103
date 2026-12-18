@@ -1,5 +1,5 @@
-#ifndef KEY_H
-#define KEY_H
+#ifndef BSP_KEY_H
+#define BSP_KEY_H
 
 #include "main.h"
 #include <stdbool.h>
