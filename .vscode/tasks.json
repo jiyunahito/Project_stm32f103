@@ -23,7 +23,7 @@
       "args": [
         "-f", "interface/cmsis-dap.cfg",
         "-f", "target/stm32f1x.cfg",
-        "-c", "program ${workspaceFolder}/build/Debug/${workspaceFolderBasename}.elf verify reset exit"
+        "-c", "program build/Debug/${workspaceFolderBasename}.elf verify reset exit"
       ],
       "dependsOn": "CMake: Build",
       "problemMatcher": []

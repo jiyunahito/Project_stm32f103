@@ -44,6 +44,8 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
 )
 
+set(DSP ${CMAKE_SOURCE_DIR}/Drivers/CMSIS/DSP)
+
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
@@ -52,7 +54,25 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     BSP/Src/bsp_usart.c
     BSP/Src/bsp_adc.c
     BSP/Src/bsp_lcd.c
-    BSP/Src/bsp_spectrum.c    
+    BSP/Src/bsp_spectrum.c
+    App/Src/key_behavior.c    
+    App/Src/spectrum.c
+    # Middleware/Src/ringbuffer.c
+    # FFT
+    ${DSP}/Source/TransformFunctions/arm_rfft_q15.c
+    ${DSP}/Source/TransformFunctions/arm_rfft_init_q15.c
+    ${DSP}/Source/TransformFunctions/arm_cfft_q15.c
+    ${DSP}/Source/TransformFunctions/arm_cfft_radix4_q15.c
+    ${DSP}/Source/TransformFunctions/arm_bitreversal2.S
+    # 查表資料
+    ${DSP}/Source/CommonTables/arm_common_tables.c
+    ${DSP}/Source/CommonTables/arm_const_structs.c
+    # 視窗相乘、取振幅、sin/cos
+    ${DSP}/Source/BasicMathFunctions/arm_mult_q15.c
+    ${DSP}/Source/ComplexMathFunctions/arm_cmplx_mag_q15.c
+    ${DSP}/Source/FastMathFunctions/arm_sqrt_q15.c
+    ${DSP}/Source/FastMathFunctions/arm_sin_q15.c
+    ${DSP}/Source/FastMathFunctions/arm_cos_q15.c
 )
 
 # Add include paths
@@ -61,7 +81,8 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Inc
     App/Inc
     BSP/Inc
-    Drivers/CMSIS/DSP/Include
+    ${DSP}/Include
+    Middleware/Inc
     Third
     Third/lvgl
 )
@@ -85,7 +106,7 @@ list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
-
+    m
     # Add user defined libraries
 )
 

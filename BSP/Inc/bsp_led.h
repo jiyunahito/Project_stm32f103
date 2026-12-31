@@ -12,14 +12,14 @@
 typedef struct{
     GPIO_TypeDef *port;
     uint16_t pin;
-} tledLED;
+} LED_t;
 
-extern tledLED LED0;
-extern tledLED LED1;
+extern LED_t LED0;
+extern LED_t LED1;
 
-void vledLed_On(const tledLED *led);
-void vledLed_Off(const tledLED *led);
-void vledLed_Toggle(const tledLED *led);
-void vledLed_PWM_CCR_Change(uint8_t duty_cycle_ratio);
+void LED_on(const LED_t *led);
+void LED_off(const LED_t *led);
+void LED_toggle(const LED_t *led);
+void LED_PWM_Duty_Cycle(uint8_t duty_cycle_ratio);
 
 #endif

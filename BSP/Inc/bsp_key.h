@@ -15,14 +15,14 @@ typedef enum{
     KEYSTATE_DEBOUNCE_PRESSED, // 正要按下的階段
     KEYSTATE_PRESSED, // 已確認按下
     KEYSTATE_DEBOUNCE_RELEASED // 正要釋放的階段
-} ekeyKeyState; // key的狀態機
+} KeyState; // key的狀態機
 
 typedef enum{
     KEY_EVENT_NONE = 0,
     KEY_EVENT_PRESS, // 按下
     KEY_EVENT_RELEASE, // 釋放
     KEY_EVENT_LONG_PRESS // 長按
-} ekeyKeyEvent; // key的事件
+} KeyEvent; // key的事件
 
 typedef struct{
     /* key port 硬體設定*/
@@ -31,18 +31,13 @@ typedef struct{
     uint16_t active_level;
 
     uint32_t entry_tick; // 紀錄防彈跳時間
-    ekeyKeyEvent pending_event; // 存放待處理事件(如果有兩事件 會保留舊事件 新事件丟棄)
-    ekeyKeyState state;  // 狀態機(也可宣告成 uint32_t 如果狀態機不想寫在.h檔的話)
+    KeyEvent pending_event; // 存放待處理事件(如果有兩事件 會保留舊事件 新事件丟棄)
+    KeyState state;  // 狀態機(也可宣告成 uint32_t 如果狀態機不想寫在.h檔的話)
     bool event_taken;  // 事件是否被拿走了
-} tkeyKey;
+} Key_t;
 
-extern tkeyKey tKey0;
-extern tkeyKey tKey1;
-extern tkeyKey tKey2;
-
-void vkeyKey_Init(GPIO_TypeDef *port, uint16_t pin, uint16_t active_level, tkeyKey *key);
-void vkeyKey_Tick(tkeyKey *key);
-ekeyKeyEvent ekeyKey_GetEvent(tkeyKey *key);
-bool bkeyKey_IsPressed(tkeyKey *key);
+void Key_Init(GPIO_TypeDef *port, uint16_t pin, uint16_t active_level, Key_t *key);
+void Key_Tick(Key_t *key);
+KeyEvent GetKeyEvent(Key_t *key);
 
 #endif

@@ -3,13 +3,13 @@
 #include <string.h>
 #include <stdarg.h>
 
-tusartTXBuffer tusartTX1;
-tusartRXBuffer tusartRX1;
+TXBuffer_t tusartTX1;
+RXBuffer_t tusartRX1;
 static char cusartLine_Buffer[CMD_SIZE]; // 分析指令用的buffer
 static uint8_t u8usartLine_Index = 0; // 分析指令用buffer的index
-volatile uint16_t uusartDMABuffer_pos = 0;
-uint8_t u8usartDMABuffer[DMA_BUF_SIZE];
-
+volatile uint16_t uusartDMABuffer_pos = 0; // 
+uint8_t u8usartDMABuffer[DMA_BUF_SIZE]; // 
+// TODO: 要把ringbuffer機制解耦出來 並評估是否需要多一個暫存Buffer
 /******************************************************************************/
 /* UART RX by DMA 流程                                                        */
 /* 當RXNE flag set, DMA請求發生.                                               */
@@ -17,7 +17,8 @@ uint8_t u8usartDMABuffer[DMA_BUF_SIZE];
 /* 當HT TC IDLE發生 才會把u8usartDMABuffer[DMA_BUF_SIZE]的資料移到tusartRX1     */
 /******************************************************************************/
 
-static inline bool busartRingBuffer_Pop(tusartRXBuffer *buffer, uint8_t *ch){ // 將RX資料丟出
+static inline bool RB_Read(RXBuffer_t *buffer, uint8_t *ch) // 將RX資料丟出
+{ 
     if(buffer->tail != buffer->head){
         *ch = buffer->rx_buffer[buffer->tail++];
         return true;
@@ -27,7 +28,8 @@ static inline bool busartRingBuffer_Pop(tusartRXBuffer *buffer, uint8_t *ch){ //
     }
 }
 
-inline static bool busartRingBuffer_Overflow_Check(tusartRXBuffer *buffer, uint16_t len){ // 檢查要移到tusartRX的資料 是否會覆寫
+static inline bool RB_Overflow_Check(RXBuffer_t *buffer, uint16_t len) // 檢查要移到tusartRX的資料 是否會覆寫
+{ 
     uint16_t available_space = 0; // 表示有多少位置可以寫入(下面實作方法會有一個Byte的空間使用不到)
     if(buffer->tail - buffer->head){
         available_space = buffer->tail - buffer->head - 1; // 若不能確保head = tail 資料為空時 一定要減1(表示一定會浪費一個Byte的空間)
@@ -41,8 +43,9 @@ inline static bool busartRingBuffer_Overflow_Check(tusartRXBuffer *buffer, uint1
     return (available_space < len); // 若buffer可用空間小於len 回傳true
 }
 
-inline static void busartRingBuffer_Write(tusartRXBuffer *buffer, const uint8_t *data, uint16_t len){ // 將DMA Buffer的資料複製到tusartRX
-    if(busartRingBuffer_Overflow_Check(buffer, len) == false){        
+static inline void RB_Write(RXBuffer_t *buffer, const uint8_t *data, uint16_t len) // 將DMA Buffer的資料複製到tusartRX
+{ 
+    if(RB_Overflow_Check(buffer, len) == false){        
         for(uint16_t i = 0; i < len; i++){
             buffer->rx_buffer[buffer->head] = data[i];
 
@@ -52,14 +55,24 @@ inline static void busartRingBuffer_Write(tusartRXBuffer *buffer, const uint8_t 
             }
 
             buffer->head = next_head;
-        }
+        } 
+        // 優化成memcpy TODO: 是否要把ringbuffer封裝成middleware?
+        // uint16_t remaining_space = UART_BUF_SIZE - buffer->head + 1; // 為了處理繞回問題
+        // if(remaining_space >= len){
+        //     memcpy(&(buffer->rx_buffer[buffer->head]), &data[0], len);
+        // }
+        // else{
+        //     memcpy(&(buffer->rx_buffer[buffer->head]), &data[0], remaining_space);
+        //     memcpy(&(buffer->rx_buffer[0]), &data[0 + remaining_space], len - remaining_space);
+        // }
     }
     else{
         // 會覆寫? 要如何處理則寫在這...
     }    
 }
 
-static eusartUSART_Cmd eusartParse_Command(const char *line){ // 接收到的指令去做比對 然後解讀成對應事件回傳給main
+static USART_CMD_t getCommand(const char *line) // 接收到的指令去做比對 然後解讀成對應事件回傳給main
+{ 
     if(strcmp(line, "led on") == 0){
         return USART_CMD_LED_ON;
     }
@@ -68,7 +81,8 @@ static eusartUSART_Cmd eusartParse_Command(const char *line){ // 接收到的指
     }
 }
 
-void vusartUSART_Init(void){
+void USART_Init(void)
+{
     tusartTX1.tx_size = 0;
     tusartTX1.tx_index = 0;
     tusartTX1.is_tx_busy = 0;
@@ -77,8 +91,10 @@ void vusartUSART_Init(void){
     tusartRX1.frame_ready_flag = FRAME_NOT_READY;
 }
 
-void vusartUSART_Print(const char *text, ...){ // 向電腦串口傳訊息 最多(UART_BUF_SIZE - 2)個Byte
-    if(text == NULL || tusartTX1.is_tx_busy) return;
+void myPrint(const char *text, ...) // 向電腦串口傳訊息 最多(UART_BUF_SIZE - 2)個Byte
+{ 
+    if(text == NULL) return;
+    while(tusartTX1.is_tx_busy); // 連續print時, 為了不遺失
     /* 為了執行特殊格式 例如%d, value, 而執行(如下) */
     va_list args;
     va_start(args, text);
@@ -115,20 +131,17 @@ void vusartUSART_Print(const char *text, ...){ // 向電腦串口傳訊息 最�
     LL_DMA_EnableChannel(DMA1, LL_DMA_CHANNEL_4); // 
 }
 
-void vusartUSART_PrintBytes(const uint8_t *data, uint16_t len){ // 暫時沒用到
-    if(data == NULL || len == 0) return;    
-
-}
-
-void vusartUSART_StartRX(void){
+void RX_on(void)
+{
     LL_USART_EnableIT_RXNE(USART1);
     // LL_USART_EnableDirectionRx(USART1);
 }
 
-eusartUSART_Cmd eusartUSART_Poll(void){ // 將RX_buffer進行分析
+USART_CMD_t Parse_Packet(void) // 將RX_buffer進行分析
+{ 
     uint8_t ch;
     
-    while(busartRingBuffer_Pop(&tusartRX1, &ch)){
+    while(RB_Read(&tusartRX1, &ch)){
         if( ch == '\r' || ch == '\n'){
             if(u8usartLine_Index > 0){
                 cusartLine_Buffer[u8usartLine_Index] = '\0'; // 因為會進行strcmp最後一定要為\0      
@@ -152,14 +165,15 @@ eusartUSART_Cmd eusartUSART_Poll(void){ // 將RX_buffer進行分析
     }
     if(tusartRX1.frame_ready_flag == FRAME_READY){
         tusartRX1.frame_ready_flag = FRAME_NOT_READY;
-        return eusartParse_Command(cusartLine_Buffer);
+        return getCommand(cusartLine_Buffer);
     }
     else{
         return USART_CMD_NONE;
     }
 }
 
-void vusartUSART_TX_By_DMA_Init(void){
+void TX_DMA_Init(void)
+{
     LL_USART_EnableDMAReq_TX(USART1); // 可放在初始化
     
     LL_DMA_ConfigAddresses(DMA1, LL_DMA_CHANNEL_4, 
@@ -167,7 +181,8 @@ void vusartUSART_TX_By_DMA_Init(void){
     LL_DMA_EnableIT_TC(DMA1, LL_DMA_CHANNEL_4); // 可放在初始化?
 }
 
-void vusartUSART_RX_By_DMA_Init(void){    
+void RX_DMA_Init(void)
+{    
     LL_USART_EnableIT_IDLE(USART1);
     LL_USART_EnableDMAReq_RX(USART1);
 
@@ -179,20 +194,21 @@ void vusartUSART_RX_By_DMA_Init(void){
     LL_DMA_EnableChannel(DMA1, LL_DMA_CHANNEL_5);
 }
 
-void vusartProcess_DMABuffer(void){
+void Refresh_DMABuffer(void) // 
+{
     uint16_t current_pos = DMA_BUF_SIZE - LL_DMA_GetDataLength(DMA1, LL_DMA_CHANNEL_5); // DMA Buffer現在準備要從哪開始的index
     // 相等的情形 只有len = 0 或者 len = DMA_BUF_SIZE的情境... 但中斷觸發機制 len 最多只有 DMA_BUF_SIZE / 2
     // 或是 IDLE和HT 或 IDLE和TC中斷一起觸發 後觸發的不會因為相等 而在浪費時間執行
     if(current_pos != uusartDMABuffer_pos){
         if(current_pos > uusartDMABuffer_pos){ // 會繞回buffer開頭嗎? 不會繞回
             uint16_t len = current_pos - uusartDMABuffer_pos;
-            busartRingBuffer_Write(&tusartRX1, &u8usartDMABuffer[uusartDMABuffer_pos], len);
+            RB_Write(&tusartRX1, &u8usartDMABuffer[uusartDMABuffer_pos], len);
         }
         else{ //  會繞回
             uint16_t len1 = DMA_BUF_SIZE - uusartDMABuffer_pos;
-            busartRingBuffer_Write(&tusartRX1, &u8usartDMABuffer[uusartDMABuffer_pos], len1); // 把不會繞回的部分複製完
+            RB_Write(&tusartRX1, &u8usartDMABuffer[uusartDMABuffer_pos], len1); // 把不會繞回的部分複製完
             if(current_pos > 0){
-                busartRingBuffer_Write(&tusartRX1, &u8usartDMABuffer[0], current_pos); // 再把繞回的部分複製完
+                RB_Write(&tusartRX1, &u8usartDMABuffer[0], current_pos); // 再把繞回的部分複製完
             }
         }
         uusartDMABuffer_pos = current_pos;

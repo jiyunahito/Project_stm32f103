@@ -23,19 +23,19 @@
 const uint16_t uspectrumSin_Table[3] = {2047, 10, 4000};
 
 void vspectrumDrawGrid(void){
-    vlcdLCD_Clear(BACKGROUND_COLOR);
+    LCD_Clear(BACKGROUND_COLOR);
 
-    vlcdLCD_Draw_Rectangle(X_FRAME_MIN, X_FRAME_MAX, Y_FRAME_MIN, Y_FRAME_MAX, WHITE);
+    LCD_Draw_Rectangle(X_FRAME_MIN, X_FRAME_MAX, Y_FRAME_MIN, Y_FRAME_MAX, WHITE);
 
     for(uint16_t y = Y_FRAME_MIN + 50; y < Y_FRAME_MAX; y += 50){
         for(uint16_t x = X_FRAME_MIN + 1; x < X_FRAME_MAX; x += 4){
-            vlcdLCD_Draw_Point(x, y, GRAY);
+            LCD_Draw_Point(x, y, GRAY);
         }
     }
     for(uint16_t x = X_FRAME_MIN + 25; x < X_FRAME_MAX; x += 25){
         uint16_t color = (x == X_FRAME_CENTER) ? GREEN : GRAY;        
         for (uint16_t y = Y_FRAME_MIN + 1; y < Y_FRAME_MAX; y += 4){
-            vlcdLCD_Draw_Point(x, y, color);
+            LCD_Draw_Point(x, y, color);
         }
     }
 }
@@ -72,10 +72,10 @@ void vspectrumUpdate_Waveform(const uint16_t *wavedata){ //*wavedata : ADC轉換
         uint16_t y1 = Y_FRAME_MIN + i + 1;
         uint16_t x1 = pre_x_points[i + 1];
 
-        vlcdLCD_Draw_Line(x0, y0, x1, y1, BACKGROUND_COLOR);
+        LCD_Draw_Line(x0, y0, x1, y1, BACKGROUND_COLOR);
 
         if(x0 == X_FRAME_CENTER || x1 == X_FRAME_CENTER){
-            vlcdLCD_Draw_Point(X_FRAME_CENTER, y0, GREEN);
+            LCD_Draw_Point(X_FRAME_CENTER, y0, GREEN);
         }        
     }
 
@@ -97,6 +97,6 @@ void vspectrumUpdate_Waveform(const uint16_t *wavedata){ //*wavedata : ADC轉換
         uint16_t y1 = Y_FRAME_MIN + i + 1;
         uint16_t x1 = pre_x_points[i + 1];
 
-        vlcdLCD_Draw_Line(x0, y0, x1, y1, YELLOW);
+        LCD_Draw_Line(x0, y0, x1, y1, YELLOW);
     }
 }

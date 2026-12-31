@@ -60,8 +60,8 @@
 
 /* USER CODE BEGIN EV */
 extern volatile uint32_t u32Tick;
-extern tusartTXBuffer tusartTX1;
-extern tusartRXBuffer tusartRX1;
+extern TXBuffer_t tusartTX1;
+extern RXBuffer_t tusartRX1;
 extern volatile uint16_t uadcADC1_Value;
 extern volatile uint8_t uadcADC1_CanGetFlag;
 /* USER CODE END EV */
@@ -191,7 +191,7 @@ void SysTick_Handler(void)
   /* USER CODE BEGIN SysTick_IRQn 0 */
   u32Tick++;
   /* USER CODE END SysTick_IRQn 0 */
-  HAL_IncTick();
+  
   /* USER CODE BEGIN SysTick_IRQn 1 */
 
   /* USER CODE END SysTick_IRQn 1 */
@@ -241,12 +241,12 @@ void DMA1_Channel5_IRQHandler(void)
   /* USER CODE BEGIN DMA1_Channel5_IRQn 0 */
   if(LL_DMA_IsActiveFlag_HT5(DMA1) && LL_DMA_IsEnabledIT_HT(DMA1, LL_DMA_CHANNEL_5)){
     LL_DMA_ClearFlag_HT5(DMA1);
-    vusartProcess_DMABuffer();
+    Refresh_DMABuffer();
   }
 
   if(LL_DMA_IsActiveFlag_TC5(DMA1) && LL_DMA_IsEnabledIT_TC(DMA1, LL_DMA_CHANNEL_5)){
     LL_DMA_ClearFlag_TC5(DMA1);
-    vusartProcess_DMABuffer();
+    Refresh_DMABuffer();
   }
   /* USER CODE END DMA1_Channel5_IRQn 0 */
   /* USER CODE BEGIN DMA1_Channel5_IRQn 1 */
@@ -295,7 +295,7 @@ void USART1_IRQHandler(void)
   /* 空閒(IDLE) */
   if( LL_USART_IsActiveFlag_IDLE(USART1) && LL_USART_IsEnabledIT_IDLE(USART1)){
     LL_USART_ClearFlag_IDLE(USART1);
-    vusartProcess_DMABuffer();
+    Refresh_DMABuffer();
     // uint16_t current_head = UART_BUF_SIZE - LL_DMA_GetDataLength(DMA1, LL_DMA_CHANNEL_5);
     // if(current_head > tusartRX1.head){
 

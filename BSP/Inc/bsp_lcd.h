@@ -3,6 +3,7 @@
 
 #include "main.h"
 #include "lvgl.h"
+#include <stdlib.h>
 /*************************************************/
 /* FSMC架構...                                   */
 /*************************************************/
@@ -29,6 +30,10 @@
 
 #define TEST_LVGL
 
+#define BANDS 32
+#define FFT_N 512
+extern volatile uint8_t g_band[BANDS];
+
 /* FSMC 位址映射 (Bank1 NE4 & A10)*/
 /* 16bit下 A10對應 HADDR[11], 因此RS = 1時 偏移量要為 0x0000_0800*/
 #define LCD_BASE ((uint32_t)(0x6C000000 | 0x000007FE))
@@ -49,18 +54,20 @@ typedef struct
 } LCD_Info_t;
 
 extern LCD_Info_t LCD_Info;
+extern lv_display_t *LCD_disp;
 
-void vlcdLCD_Init(void);
-void vlcdLCD_Write_Reg(uint16_t regval);
-void vlcdLCD_Write_Data(uint16_t data);
-uint16_t ulcdLCD_Read_Data(void);
-void vlcdLCD_Write(uint16_t lcd_reg, uint16_t value);
+void LCD_Init(void);
 
-void vlcdLCD_Set_Cursor(uint16_t x_start, uint16_t x_end, uint16_t y_start, uint16_t y_end);
-void vlcdLCD_Clear(uint16_t color);
-void vlcdLCD_Draw_Rectangle(uint16_t x_start, uint16_t x_end, uint16_t y_start, uint16_t y_end, uint16_t color);
-void vlcdLCD_Draw_Point(uint16_t x, uint16_t y, uint16_t color);
-void vlcdLCD_Draw_Line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t color);
+void LCD_Set_Window(uint16_t x_start, uint16_t x_end, uint16_t y_start, uint16_t y_end);
+void LCD_Clear(uint16_t color);
+void LCD_Draw_Rectangle(uint16_t x_start, uint16_t x_end, uint16_t y_start, uint16_t y_end, uint16_t color);
+void LCD_Draw_Point(uint16_t x, uint16_t y, uint16_t color);
+void LCD_Draw_Line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t color);
+
 void lvgl_Port_Init(void);
+void spectrum_create(void);
+void fft_setup(void);
+void fake_signal(uint32_t freq);
+void spectrum_process(void);
 
 #endif

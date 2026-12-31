@@ -28,12 +28,11 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "bsp_led.h"
-#include "bsp_key.h"
-#include "bsp_usart.h"
-#include "bsp_adc.h"
+#include "lvgl.h"
+#include "key_behavior.h"
+#include "spectrum.h"
 #include "bsp_lcd.h"
-#include "bsp_spectrum.h"
+#include "bsp_usart.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -91,9 +90,7 @@ int main(void)
   /* USER CODE BEGIN Init */
   
   // uint32_t u32LED0_Tick = 0; // 紀錄上一次LED0動作的時間
-  ekeyKeyEvent ekeyEvent0; // 紀錄key0事件
-  ekeyKeyEvent ekeyEvent1; // 紀錄key1事件
-  eusartUSART_Cmd eusartCMD; // 紀錄串口RX收到什麼指令
+  // USART_CMD_t eusartCMD; // 紀錄串口RX收到什麼指令
 
   /* USER CODE END Init */
 
@@ -120,104 +117,30 @@ int main(void)
   LL_TIM_EnableCounter(TIM3);  
   LL_TIM_EnableCounter(TIM2);
 
-  vusartUSART_Init();
-  vusartUSART_TX_By_DMA_Init();
-  vusartUSART_RX_By_DMA_Init();
-  vspectrumDAC_DMA_Init();
-  // vusartUSART_StartRX();
-
-  vkeyKey_Init(KEY0_GPIO_Port, KEY0_Pin, ACTIVE_LOW, &tKey0);
-  vkeyKey_Init(KEY1_GPIO_Port, KEY1_Pin, ACTIVE_LOW, &tKey1);
+  USART_Init();
+  TX_DMA_Init();
+  RX_DMA_Init();
+  // vspectrumDAC_DMA_Init();
+  // RX_on();
 
   // vadcADC1_Init();
   // vadcADC1_Read();
-
-  vlcdLCD_Init();
+  Key_Init_();
+  LCD_Init();
   lvgl_Port_Init();
-  // vspectrumDrawGrid();
-  // lv_init();
+  Spectrum_Init();
+  // lv_obj_t *label = lv_label_create(lv_screen_active());
+  // lv_label_set_text(label, "Hello LVGL");
+  // lv_obj_center(label);  
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {        
-    #ifdef TEST_LVGL
-    lv_obj_t *label = lv_label_create(lv_screen_active());
-    lv_label_set_text(label, "Hello LVGL");
-    lv_obj_center(label);
+    Show_Spectrum();
+    Key_Task();
     lv_timer_handler();
-    LL_mDelay(5);
-    #else
-    /* 接收串口訊息並執行動作 */
-    eusartCMD = eusartUSART_Poll();
-    switch (eusartCMD)
-    {
-    case USART_CMD_LED_ON:
-        vledLed_On(&LED1);
-        vusartUSART_Print("RX test success!!!");
-      break;
-    case USART_CMD_UNKNOWN:
-        vusartUSART_Print("unknown!");
-        vusartUSART_Print("speed test");
-        TRACE("trace test!!");
-      break;
-    default:        
-      break;
-    }
-    /* key0 key1狀態讀取以及事件發生時要執行什麼動作 */
-    vkeyKey_Tick(&tKey0);
-    vkeyKey_Tick(&tKey1);
-    ekeyEvent0 = ekeyKey_GetEvent(&tKey0);
-    ekeyEvent1 = ekeyKey_GetEvent(&tKey1);
-
-    switch (ekeyEvent0)
-    {
-    case KEY_EVENT_PRESS:
-      vledLed_Toggle(&LED0);
-      vledLed_Toggle(&LED1);
-      // vledLed_PWM_CCR_Change(0);
-      // vlcdLCD_Draw_Line(0, 0, 238, 3, GREEN);
-      // vspectrumUpdate_Waveform(uspectrumSin_Table);
-      // vlcdLCD_Clear(BLUE);
-      // vusartUSART_Print("voltage : %d mV", uChangeable_Resistor_Voltage);
-      // vusartUSART_Print("Test Value : %d", uTestValue); // if value = 255 means error existing!      
-      break;
-    case KEY_EVENT_LONG_PRESS:
-      vledLed_Off(&LED0);
-      vledLed_Off(&LED1);
-      // vledLed_PWM_CCR_Change(100);      
-      // vusartUSART_Print("long press test");
-      break;
-    case KEY_EVENT_RELEASE:
-      break;  
-    default:
-      break;
-    }
-
-    switch (ekeyEvent1)
-    {
-    case KEY_EVENT_PRESS:
-      vledLed_Toggle(&LED0);
-      vledLed_Toggle(&LED1);
-      // vusartUSART_Print("LCD ID : 0x%x", LCD_Info.id);
-      // vusartUSART_Print("voltage : %d mV", uChangeable_Resistor_Voltage);
-      // vledLed_Off(&LED1);
-      break;
-    case KEY_EVENT_LONG_PRESS:
-      vledLed_Off(&LED0);
-      vledLed_Off(&LED1);
-      // vledLed_Toggle(&LED1);
-      break;
-    case KEY_EVENT_RELEASE:
-      break;  
-    default:
-      break;
-    }
-    
-    // uChangeable_Resistor_Voltage = uadcADC1_GetVoltage();
-    // vadcADC1_Read();
-    #endif
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
